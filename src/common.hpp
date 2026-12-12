@@ -98,7 +98,9 @@ bool SetShadowResolution(); // from g_cfg.shadowResolution
 void FindDisplayRebuild();  // after the device exists
 bool CanRebuildDisplay();
 uint8_t* GameApp(); // the game's app object (0x8C93E8), or nullptr
-void RequestDisplayRebuild();
+void RequestDisplayRebuild();  // waits for the title screen if the game is still starting
+void DisplayTick();            // every Present: runs a rebuild that waited
+bool StartupDone();            // the title screen has been reached (patch_startup.cpp)
 void PatchSkipLogos();                            // after the device exists
 void PatchAutoLoad();                             // after the device exists
 }

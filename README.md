@@ -26,7 +26,8 @@ Current version: **1.0.0** (see [CHANGELOG.md](CHANGELOG.md)).
   1000. The game's own frame rate option follows this setting.
 
 **Quality of life**
-- Intro skip: straight from launch to PRESS ANY KEY.
+- Intro skip: no startup logos or intro movies; the game's short DLC check
+  at startup stays.
 - Automatic save loading: no save prompts at startup.
 - The 37 empty placeholder movies are skipped cleanly instead of showing a
   black screen.

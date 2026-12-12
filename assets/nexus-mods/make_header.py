@@ -62,45 +62,49 @@ for base, amp, length, phase, color, alpha in [
 
 
 # ---- text ----------------------------------------------------------------------
-def text_with_shadow(layer_img, xy, text, fnt, fill, shadow=(0, 0, 0, 170), blur=6):
+# Nexus draws its own interface over the header: breadcrumb and mod name at the
+# bottom left (from y ~215), the stats bar and buttons along the bottom (from
+# y ~305), a Manage button top right. So the text sits right-aligned in the
+# upper right, between y ~70 and ~245, clear of all of it.
+def text_with_shadow(layer_img, xy, text, fnt, fill, shadow=(0, 0, 0, 170), blur=6, anchor="ls"):
     sh = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).text((xy[0] + 3 * S, xy[1] + 4 * S), text, font=fnt, fill=shadow)
+    ImageDraw.Draw(sh).text((xy[0] + 3 * S, xy[1] + 4 * S), text, font=fnt, fill=shadow, anchor=anchor)
     sh = sh.filter(ImageFilter.GaussianBlur(blur * S))
     layer_img = Image.alpha_composite(layer_img, sh)
-    ImageDraw.Draw(layer_img).text(xy, text, font=fnt, fill=fill)
+    ImageDraw.Draw(layer_img).text(xy, text, font=fnt, fill=fill, anchor=anchor)
     return layer_img
 
 
-left = 70 * S
-title = font("seguibl.ttf", 112)
+right = (W - 60) * S  # right edge of the text block
+title = font("seguibl.ttf", 96)
 part1, part2 = "OPPW3", "Fix"
-ty = 52 * S
-img = text_with_shadow(img, (left, ty), part1, title, WHITE)
-x2 = left + ImageDraw.Draw(img).textlength(part1, font=title)
-img = text_with_shadow(img, (x2, ty), part2, title, GOLD)
+base = 150 * S        # title baseline
+img = text_with_shadow(img, (right, base), part2, title, GOLD, anchor="rs")
+x1 = right - ImageDraw.Draw(img).textlength(part2, font=title)
+img = text_with_shadow(img, (x1, base), part1, title, WHITE, anchor="rs")
 
-sub = font("seguisb.ttf", 30) if os.path.exists(os.path.join(FONTS, "seguisb.ttf")) else font("segoeuib.ttf", 30)
-img = text_with_shadow(img, (left + 4 * S, 196 * S), "All-in-one fix for ONE PIECE PIRATE WARRIORS 3", sub,
-                       (214, 226, 240), blur=4)
+sub = font("seguisb.ttf", 26) if os.path.exists(os.path.join(FONTS, "seguisb.ttf")) else font("segoeuib.ttf", 26)
+img = text_with_shadow(img, (right - 2 * S, 192 * S), "All-in-one fix for ONE PIECE PIRATE WARRIORS 3", sub,
+                       (214, 226, 240), blur=4, anchor="rs")
 
-# feature pills
-pill_font = font("segoeuib.ttf", 19)
+# feature pills, right-aligned under the subtitle
+pill_font = font("segoeuib.ttf", 16)
+labels = ["Native resolution", "High frame rates", "SMAA", "Sharper shadows", "In-game settings"]
 d = ImageDraw.Draw(img)
-x, y = left + 4 * S, 252 * S
-for label in ["Native resolution", "High frame rates", "SMAA", "Sharper shadows", "In-game settings"]:
-    tw = d.textlength(label, font=pill_font)
-    pw, ph = tw + 30 * S, 38 * S
+pad, gap, ph = 13 * S, 10 * S, 32 * S
+widths = [d.textlength(t, font=pill_font) + 2 * pad for t in labels]
+x, y = right - (sum(widths) + gap * (len(labels) - 1)), 210 * S
+# Centre the capital height on the pill, the same for every label (centring
+# each label's own box moves it with its descenders, e.g. the g in "High").
+cap = -pill_font.getbbox("H", anchor="ls")[1]
+for label, pw in zip(labels, widths):
     pill = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    pd = ImageDraw.Draw(pill)
-    pd.rounded_rectangle([x, y, x + pw, y + ph], radius=ph // 2, fill=(8, 18, 36, 170), outline=GOLD + (220,),
-                         width=2 * S)
+    ImageDraw.Draw(pill).rounded_rectangle([x, y, x + pw, y + ph], radius=ph // 2, fill=(8, 18, 36, 170),
+                                           outline=GOLD + (220,), width=2 * S)
     img = Image.alpha_composite(img, pill)
-    d = ImageDraw.Draw(img)
-    # Centre the capital height on the pill, the same for every label (centring
-    # each label's own box moves it with its descenders, e.g. the g in "High").
-    cap = -pill_font.getbbox("H", anchor="ls")[1]
-    d.text((x + 15 * S, y + (ph + cap) / 2), label, font=pill_font, fill=WHITE, anchor="ls")
-    x += pw + 12 * S
+    ImageDraw.Draw(img).text((x + pad, y + (ph + cap) / 2), label, font=pill_font, fill=WHITE, anchor="ls")
+    x += pw + gap
+print("pills start at x =", int((right - (sum(widths) + gap * (len(labels) - 1))) / S))
 
 img = img.convert("RGB").resize((W, H), Image.LANCZOS)
 img.save(OUT, optimize=True)

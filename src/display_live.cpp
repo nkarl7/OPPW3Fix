@@ -43,10 +43,25 @@ void FindDisplayRebuild() {
 bool CanRebuildDisplay() { return g_applied != nullptr; }
 uint8_t* GameApp() { return g_app; }
 
+bool g_waiting = false; // a rebuild waits for the end of startup (Present thread)
+
 void RequestDisplayRebuild() {
     if (!g_applied) return;
+    if (!StartupDone()) {
+        if (!g_waiting) spdlog::info("Display: rebuild waits for the title screen (the game is still starting)");
+        g_waiting = true;
+        return;
+    }
+    g_waiting = false;
     spdlog::info("Display: rebuild requested ({}x{}{}, shadows {})", g_target.w, g_target.h,
                  g_cfg.borderless ? ", borderless" : "", g_cfg.shadowResolution);
     InterlockedExchange(g_applied, 0); // neither 1 nor 2: the game re-applies on its next loop
+}
+
+void DisplayTick() {
+    // Checked every frame from the start, so the title screen is noticed even
+    // when no display change is pending at that moment.
+    const bool done = StartupDone();
+    if (g_waiting && done) RequestDisplayRebuild();
 }
 } // namespace hooks

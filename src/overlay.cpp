@@ -311,8 +311,9 @@ void Menu() {
     AfterRestart((e.shadowResolution != g_cfg.shadowResolution) && !hooks::CanRebuildDisplay());
 
     ImGui::SeparatorText("Startup");
-    if (ImGui::Checkbox("Skip intro logos", &e.skipIntro)) Save("Startup", "SkipIntro", Bool(e.skipIntro));
+    if (ImGui::Checkbox("Skip intro", &e.skipIntro)) Save("Startup", "SkipIntro", Bool(e.skipIntro));
     AfterRestart(e.skipIntro != g_cfg.skipIntro);
+    Hint("Skip the startup logos and intro movies (the short DLC check stays).");
     if (ImGui::Checkbox("Load save automatically", &e.autoLoadOnStart))
         Save("Startup", "AutoLoadOnStart", Bool(e.autoLoadOnStart));
     Hint("Skip the save prompts at startup and load your save.");

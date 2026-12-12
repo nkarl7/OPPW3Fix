@@ -171,6 +171,7 @@ static HRESULT STDMETHODCALLTYPE hkPresent(IDirect3DDevice9* dev, const RECT* sr
     g_aaDone = false;
     overlay::OnPresent(dev);
     smoke::OnPresent();
+    hooks::DisplayTick();
     return Orig(dev).Present(dev, src, dst, wnd, dirty);
 }
 

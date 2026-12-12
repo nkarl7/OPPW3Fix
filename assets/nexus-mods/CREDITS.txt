@@ -1,0 +1,6 @@
+Ultimate ASI Loader by ThirteenAG (MIT): included as winmm.dll, loads the mod.
+safetyhook by cursey (BSL-1.0), with Zydis and Zycore by zyantific (MIT): code hooks.
+spdlog by Gabi Melman, with {fmt} by Victor Zverovich (MIT): logging.
+Dear ImGui by Omar Cornut (MIT), with the ProggyClean/ProggyForever fonts and stb by Sean Barrett: settings menu.
+SMAA by Jorge Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro and Diego Gutierrez (MIT): anti-aliasing.
+Full licence texts are in THIRD_PARTY_LICENSES.txt in the download. No game assets are included; the header image is original.

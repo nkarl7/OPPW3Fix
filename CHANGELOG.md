@@ -1,9 +1,19 @@
 # Changelog
 
 The version lives in one place: `project(OPPW3Fix VERSION ...)` in
-`CMakeLists.txt`. The mod logs it at startup (`OPPW3Fix v1.0.0 loaded`)
+`CMakeLists.txt`. The mod logs it at startup (`OPPW3Fix vX.Y.Z loaded`)
 and CI names the release package after it. Versions follow
 [Semantic Versioning](https://semver.org/).
+
+## 1.0.1 (2026-12-12)
+
+- Fixed: with SkipIntro on, DLC costumes showed as empty entries in the
+  Crew gallery (and broke its icons). SkipIntro also skipped the startup
+  scene that loads the DLC; it now keeps that scene (a few seconds at
+  startup) and still skips the logos and intro movies.
+- Fixed: changing a display setting (F8 menu or ini) during the first
+  seconds after launch could end the game. Such a change now waits for the
+  title screen and applies then.
 
 ## 1.0.0 (2026-12-12)
 

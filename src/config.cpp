@@ -44,8 +44,8 @@ AntiAliasing = SMAA
 FrameRate = 0
 
 [Startup]
-; Go straight to PRESS ANY KEY at startup: skips the Bandai Namco and
-; Koei Tecmo logos and the intro movies.
+; Skip the startup logos and intro movies. The game's short DLC check at
+; startup stays (it loads extra costumes and scenarios).
 SkipIntro = true
 ; Load your save at startup without asking: skips the autosave notice,
 ; "Do you want to load the game?" (answers Yes) and "Loading complete".
