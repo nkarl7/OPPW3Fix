@@ -4,8 +4,6 @@ An all-in-one fix for **ONE PIECE PIRATE WARRIORS 3** (Steam, DX9).
 Extract it into the game folder and play: every setting has a sensible
 default, and an in-game menu changes them live.
 
-Current version: **1.0.0** (see [CHANGELOG.md](CHANGELOG.md)).
-
 ## Features
 
 **Graphics**
