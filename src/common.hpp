@@ -70,7 +70,7 @@ void RecomputeTargetResolution(); // after Width/Height change
 Resolution DesktopResolution();   // primary monitor, 16:9 fitted
 
 namespace frame_counted {
-bool Install();             // after the device exists; false: the popup fix is missing (stay at 60)
+bool Install();             // after the device exists; false: the popup or reward panel fix is missing (stay at 60)
 void SetTimed(bool timed);  // count time (above 60) or frames (the game's own)
 }
 

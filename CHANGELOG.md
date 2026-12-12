@@ -5,6 +5,12 @@ The version lives in one place: `project(OPPW3Fix VERSION ...)` in
 and CI names the release package after it. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.2 (unreleased)
+
+- Fixed: above 60 fps, the Story mode results screen after an episode
+  hung when the reward coins were handed out. It now plays through at any
+  frame rate.
+
 ## 1.0.1 (2026-12-12)
 
 - Fixed: with SkipIntro on, DLC costumes showed as empty entries in the

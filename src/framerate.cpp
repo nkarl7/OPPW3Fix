@@ -49,7 +49,7 @@ SetWaitableTimer_t oSetWaitableTimer = nullptr;
 const uint8_t* g_frameCall = nullptr; // return address of the frame clock's SetWaitableTimer call
 uint8_t* g_minStep = nullptr;         // the jb in the step clamp
 bool g_ready = false;
-bool g_popupsBroken = false; // popup fix missing: never above 60
+bool g_popupsBroken = false; // popup or reward panel fix missing: never above 60
 
 LARGE_INTEGER g_freq{};
 
@@ -252,8 +252,9 @@ void FindFrameRate() {
     FindDispUnit();
     QueryPerformanceFrequency(&g_freq);
 
-    // Frame-counted game code; without the popup fix, popups could wait
-    // forever above 60, so the frame rate stays at 60.
+    // Frame-counted game code; without the popup and reward panel fixes,
+    // popups and the Story results screen could wait forever above 60, so
+    // the frame rate stays at 60.
     g_popupsBroken = !frame_counted::Install();
     ApplyFrameRate();
     g_ready = true;

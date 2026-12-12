@@ -35,6 +35,9 @@
 // 0x40A760 rotates the model's matrix). Timed: the angle is scaled by the
 // frame's real length in 60ths.
 //
+// The Story mode reward panel (after an episode) waits on a timer that adds
+// the step truncated to whole 60ths, like the popups: same fix.
+//
 // In the game's own 30 fps mode (FrameRate = 30) the screens hand the menus
 // a step in the mode's frames (step x 30, 0x40FBE8, instead of step x 60),
 // so 1.0 a frame in both modes. The Story mode episode wheel (menu page
@@ -114,7 +117,7 @@ void FindRepeat() {
 // ---- popups ---------------------------------------------------------------------
 // Whole 60ths per popup and counter, fraction kept.
 struct Carry { const void* obj; float acc; };
-enum { kCountdown, kAnim, kFade, kOpen, kClose, kCounters };
+enum { kCountdown, kAnim, kFade, kOpen, kClose, kReward1, kReward3, kCounters };
 Carry g_carry[kCounters][16];
 int g_carryNext[kCounters];
 SafetyHookMid g_popupHooks[6];
@@ -212,6 +215,39 @@ bool FindPopups() {
         spdlog::warn("Frame rate: popup code not found; frame rate stays at 60");
     }
     return ok;
+}
+
+// ---- Story mode reward panel ----------------------------------------------------
+// After an episode, the results screen (scene 27) waits for the reward panel
+// (vtable 0x85BD88, update 0x56F410). Two of its states add the step, truncated
+// to whole 60ths, to a float timer (+0x1996C4) and wait for 21 (state 1) or
+// 30 (state 3, sub-state 1): above 60 they add 0 and the screen hangs.
+SafetyHookMid g_rewardHooks[2];
+
+// On the movd after the cvttss2si: eax is the truncated step, replace it.
+void RewardWait1(SafetyHookContext& ctx) { // step at [esp+8], panel in ecx
+    ctx.eax = static_cast<uintptr_t>(Whole(kReward1, (void*)ctx.ecx, *reinterpret_cast<float*>(ctx.esp + 8)));
+}
+void RewardWait3(SafetyHookContext& ctx) { // step in xmm1, panel in esi
+    ctx.eax = static_cast<uintptr_t>(Whole(kReward3, (void*)ctx.esi, ctx.xmm1.f32[0]));
+}
+
+bool FindReward() {
+    // 0x56F461: cvttss2si eax,[esp+8] / movd xmm0,eax (+6) / cvtdq2ps / addss xmm0,[ecx+1996C4h] / comiss
+    uint8_t* wait1 = FindUnique(".text", "F3 0F 2C 44 24 08 66 0F 6E C0 0F 5B C0 F3 0F 58 81 ?? ?? ?? ?? 0F 2F 05");
+    // 0x56FFEE: cvttss2si eax,xmm1 / movd xmm0,eax (+4) / cvtdq2ps / addss xmm0,[esi+1996C4h] / comiss
+    uint8_t* wait3 = FindUnique(".text", "F3 0F 2C C1 66 0F 6E C0 0F 5B C0 F3 0F 58 86 ?? ?? ?? ?? 0F 2F 05");
+    if (wait1 && wait3) {
+        auto h1 = safetyhook::MidHook::create(wait1 + 6, RewardWait1);
+        auto h2 = safetyhook::MidHook::create(wait3 + 4, RewardWait3);
+        if (h1 && h2) {
+            g_rewardHooks[0] = std::move(*h1);
+            g_rewardHooks[1] = std::move(*h2);
+            return true;
+        }
+    }
+    spdlog::warn("Frame rate: reward panel code not found; frame rate stays at 60");
+    return false;
 }
 
 // ---- loading screens --------------------------------------------------------------
@@ -342,7 +378,8 @@ bool Install() {
     FindIcon();
     FindSpin();
     FindWheel();
-    return FindPopups();
+    const bool reward = FindReward();
+    return FindPopups() && reward;
 }
 
 void SetTimed(bool timed) {
