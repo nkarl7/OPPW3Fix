@@ -1,0 +1,1 @@
+All-in-one fix for ONE PIECE PIRATE WARRIORS 3 (Steam): native resolution, borderless window, high frame rates with correct frame pacing, SMAA, 16x anisotropic filtering, sharper shadows, intro skip, empty movies skipped, and an in-game settings menu (F8). Extract into the game folder and play.

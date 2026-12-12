@@ -1,0 +1,32 @@
+// Version information shown in the file's Properties > Details.
+// Filled in by CMake from project(OPPW3Fix VERSION ...).
+#include <winver.h>
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION  @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_DLL
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "nkarl7"
+            VALUE "FileDescription",  "OPPW3Fix: fix mod for ONE PIECE PIRATE WARRIORS 3"
+            VALUE "FileVersion",      "@PROJECT_VERSION@"
+            VALUE "InternalName",     "OPPW3Fix"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 nkarl7. MIT License."
+            VALUE "OriginalFilename", "OPPW3Fix.asi"
+            VALUE "ProductName",      "OPPW3Fix"
+            VALUE "ProductVersion",   "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

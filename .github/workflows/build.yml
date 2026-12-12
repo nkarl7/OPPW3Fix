@@ -1,0 +1,68 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      # The repo uses SHA-256 objects, which actions/checkout can't fetch
+      # (it creates a SHA-1 repository). Check out by hand instead.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          git log -1 --format='Checked out %H'
+
+      - name: Configure (Win32)
+        run: cmake -B build -A Win32
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      # Unit tests (local-only tests are not part of the repo).
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Package
+        shell: pwsh
+        run: |
+          # The version comes from CMakeLists.txt: project(OPPW3Fix VERSION x.y.z)
+          $v = (Select-String -Path CMakeLists.txt -Pattern 'project\(OPPW3Fix VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          "OPPW3FIX_VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force dist-out | Out-Null
+          # Ultimate ASI Loader, pinned: the version tested in game, the build
+          # without debug symbols (2.9 MB instead of 9.2 MB). To update it,
+          # change the version and both checksums, and test it in game first.
+          $ualVersion = 'v10.1.2'
+          $ualZipSha  = 'bdb9563b806f213c4d350a1445808f17c8e5aacfa84fa35603add5404571d425'
+          $ualDllSha  = '9b6aa2a6f651b1ebd73996ecfb0d05f707cafca4cc92902035779b53999bd03a'
+          Invoke-WebRequest "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/$ualVersion/Ultimate-ASI-Loader-NoPDB.zip" -OutFile ual.zip
+          if ((Get-FileHash ual.zip -Algorithm SHA256).Hash -ne $ualZipSha) { throw "Ultimate ASI Loader zip checksum mismatch" }
+          Expand-Archive ual.zip -DestinationPath ual -Force
+          if ((Get-FileHash ual/dinput8.dll -Algorithm SHA256).Hash -ne $ualDllSha) { throw "Ultimate ASI Loader dll checksum mismatch" }
+          # The game reads controllers through dinput8.dll, which controller
+          # wrappers such as Xidi need, so the loader goes in as winmm.dll.
+          Copy-Item ual/dinput8.dll dist-out/winmm.dll
+          Copy-Item build/Release/OPPW3Fix.asi dist-out/
+          Copy-Item dist/OPPW3Fix.ini dist-out/
+          Copy-Item LICENSE dist-out/OPPW3Fix-LICENSE.txt
+          Copy-Item THIRD_PARTY_LICENSES.txt dist-out/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: OPPW3Fix-v${{ env.OPPW3FIX_VERSION }}
+          path: dist-out/

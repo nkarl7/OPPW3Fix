@@ -1,0 +1,74 @@
+[center][size=6][b]OPPW3Fix[/b][/size]
+[size=4]All-in-one fix for ONE PIECE PIRATE WARRIORS 3[/size]
+Native resolution • High frame rates • SMAA • Sharper shadows • In-game settings menu
+[url=https://github.com/nkarl7/OPPW3Fix]Source code on GitHub[/url][/center]
+[line]
+[size=5][b][color=#e8a33d]Description[/color][/b][/size]
+The PC port of ONE PIECE PIRATE WARRIORS 3 renders at 1280x720 and stretches it to your screen, runs a little under 60 fps with uneven frame pacing, and has blurry textures and shadows. [b]OPPW3Fix[/b] fixes all of that and adds an in-game settings menu.
+
+Extract the zip into the game folder and play: every setting already has a sensible default.
+[line]
+[size=5][b][color=#e8a33d]Installation[/color][/b][/size]
+[list=1]
+[*]Extract the zip into the game folder, next to [b]oppw3.exe[/b] (usually [i]Steam\steamapps\common\OPPW3[/i]).
+[*]Start the game from Steam.
+[*]Press [b]F8[/b] in game to open the settings menu.
+[/list]
+[size=4][b]What's in the zip[/b][/size]
+[list]
+[*][b]winmm.dll[/b]: Ultimate ASI Loader (32-bit), which loads the fix
+[*][b]OPPW3Fix.asi[/b]: the fix
+[*][b]OPPW3Fix.ini[/b]: the settings, with a comment for each one
+[/list]
+[size=4][b]Uninstall[/b][/size]
+Delete [b]winmm.dll[/b], [b]OPPW3Fix.asi[/b], [b]OPPW3Fix.ini[/b] and [b]OPPW3Fix.log[/b] from the game folder.
+[line]
+[size=5][b][color=#e8a33d]Features[/color][/b][/size]
+[size=4][b]Graphics[/b][/size]
+[list]
+[*][b]Native resolution:[/b] renders at your screen's resolution instead of 1280x720 stretched, including above 1080p. The UI scales with it.
+[*][b]Borderless fullscreen[/b] at your desktop resolution.
+[*][b]SMAA anti-aliasing[/b] on the 3D image; the HUD stays sharp.
+[*][b]16x anisotropic filtering[/b] for sharper textures at an angle.
+[*][b]Sharper shadows:[/b] shadow map at 4096 (up to 8192; the game uses 1024).
+[/list]
+[size=4][b]Frame rate[/b][/size]
+[list]
+[*][b]High frame rates:[/b] runs at your monitor's refresh rate by default, at normal game speed. Menus, popups, loading screens and the Crew gallery are fixed to run at the right speed above 60.
+[*][b]Correct frame pacing:[/b] the game's own clock drifts to about 59 fps; OPPW3Fix paces every frame exactly.
+[/list]
+[size=4][b]Quality of life[/b][/size]
+[list]
+[*][b]Intro skip:[/b] straight from launch to PRESS ANY KEY.
+[*][b]Automatic save loading:[/b] no save prompts at startup.
+[*][b]Empty movies skipped:[/b] 37 of the game's movies are empty placeholders; they are skipped cleanly instead of showing a black screen.
+[*][b]Alt+F4 and the Windows key work[/b] (each can be turned off).
+[/list]
+[size=4][b]Settings menu[/b][/size]
+[list]
+[*]Press [b]F8[/b] (the key can be changed) and change the mod's settings in real time with live reloading, no need to restart.
+[*]Every setting applies live and is saved to [b]OPPW3Fix.ini[/b].
+[/list]
+[line]
+[size=5][b][color=#e8a33d]Requirements[/color][/b][/size]
+[list]
+[*]ONE PIECE PIRATE WARRIORS 3 on Steam (Windows).
+[*]Nothing else: no Visual C++ redistributable needed.
+[*][i]Optional, for controllers:[/i] [url=https://github.com/samuelgr/Xidi]Xidi[/url]. Use its [b]dinput8.dll[/b], not its winmm.dll (the ASI loader uses that name).
+[/list]
+[size=4][b]Known limitations[/b][/size]
+[list]
+[*]16:9 only for now; ultrawide is planned.
+[*]Some menuing might show issues when running above or below 60 fps, report if you notice anything.
+[/list]
+[size=4][b]Reporting a problem[/b][/size]
+Set [b]Verbose = true[/b] in OPPW3Fix.ini, reproduce the problem, and attach [b]OPPW3Fix.log[/b] from the game folder.
+[line]
+[size=5][b][color=#e8a33d]Source code[/color][/b][/size]
+OPPW3Fix is open source (MIT License): [url=https://github.com/nkarl7/OPPW3Fix]github.com/nkarl7/OPPW3Fix[/url]
+[line]
+[size=5][b][color=#e8a33d]Shout outs[/color][/b][/size]
+[list]
+[*][b]ThirteenAG[/b] for [url=https://github.com/ThirteenAG/Ultimate-ASI-Loader]Ultimate ASI Loader[/url].
+[*][url=https://github.com/cursey/safetyhook]safetyhook[/url] and [url=https://github.com/zyantific/zydis]Zydis[/url] for the code hooks, [url=https://github.com/gabime/spdlog]spdlog[/url] for logging, [url=https://github.com/ocornut/imgui]Dear ImGui[/url] for the settings menu, and [url=https://github.com/iryoku/smaa]SMAA[/url] for the anti-aliasing.
+[/list]
