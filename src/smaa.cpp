@@ -8,6 +8,8 @@
 // usual, so whatever it does (fades included) is kept and the HUD stays sharp.
 // Comic scenes also lay 3D models over the image with later draws; those
 // layers get their own pass, with alpha edges (see hooks_d3d9.cpp).
+// AntiAliasing = SMAA+FXAA adds an FXAA-style pass after SMAA (our own
+// shader, src/shaders/fxaa_d3d9.hlsl).
 //
 // SMAA: https://github.com/iryoku/smaa (MIT). Shaders are compiled at build
 // time (src/shaders/smaa_d3d9.hlsl).
@@ -15,6 +17,9 @@
 #include "smaa.hpp"
 
 #include "AreaTex.h"
+#include "FxaaAlphaPS.h"
+#include "FxaaPS.h"
+#include "FxaaVS.h"
 #include "SearchTex.h"
 #include "smaa_BlendPS.h"
 #include "smaa_BlendVS.h"
@@ -47,6 +52,7 @@ struct Resources {
     IDirect3DVertexShader9* edgeVS = nullptr; IDirect3DPixelShader9* edgePS = nullptr, *edgeAlphaPS = nullptr;
     IDirect3DVertexShader9* weightVS = nullptr; IDirect3DPixelShader9* weightPS = nullptr;
     IDirect3DVertexShader9* blendVS = nullptr; IDirect3DPixelShader9* blendPS = nullptr;
+    IDirect3DVertexShader9* fxaaVS = nullptr; IDirect3DPixelShader9* fxaaPS = nullptr, *fxaaAlphaPS = nullptr;
     IDirect3DVertexDeclaration9* decl = nullptr;
     IDirect3DTexture9* area = nullptr;
     IDirect3DTexture9* search = nullptr;
@@ -62,6 +68,7 @@ struct Resources {
         SafeRelease(edgeVS); SafeRelease(edgePS); SafeRelease(edgeAlphaPS);
         SafeRelease(weightVS); SafeRelease(weightPS);
         SafeRelease(blendVS); SafeRelease(blendPS);
+        SafeRelease(fxaaVS); SafeRelease(fxaaPS); SafeRelease(fxaaAlphaPS);
         SafeRelease(decl); SafeRelease(area); SafeRelease(search);
         dev = nullptr;
     }
@@ -102,6 +109,9 @@ bool Setup(IDirect3DDevice9* d) {
     SHADER(Pixel, g.weightPS, kSmaaWeightPS);
     SHADER(Vertex, g.blendVS, kSmaaBlendVS);
     SHADER(Pixel, g.blendPS, kSmaaBlendPS);
+    SHADER(Vertex, g.fxaaVS, kFxaaVS);
+    SHADER(Pixel, g.fxaaPS, kFxaaPS);
+    SHADER(Pixel, g.fxaaAlphaPS, kFxaaAlphaPS);
 #undef SHADER
     const D3DVERTEXELEMENT9 elems[] = {
         { 0, 0, D3DDECLTYPE_FLOAT4, D3DDECLMETHOD_DEFAULT, D3DDECLUSAGE_POSITION, 0 },
@@ -167,7 +177,7 @@ void Pass(IDirect3DDevice9* d, IDirect3DSurface9* rt, IDirect3DVertexShader9* vs
 } // namespace
 
 namespace smaa {
-void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene, bool alphaEdges) {
+void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene, bool alphaEdges, bool fxaa) {
     if (g_failed || !Setup(d)) return;
     D3DSURFACE_DESC desc{};
     if (FAILED(scene->GetLevelDesc(0, &desc)) ||
@@ -224,7 +234,16 @@ void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene, bool alphaEdges) {
     Sampler(d, 1, g.blend.tex, D3DTEXF_LINEAR, false);
     d->SetTexture(2, nullptr);
     Pass(d, g.out.surf, g.blendVS, g.blendPS, g.srgb, quad, metrics);
-    d->StretchRect(g.out.surf, nullptr, sceneSurf, nullptr, D3DTEXF_POINT);
+    if (fxaa) {
+        // 4. FXAA-style pass on SMAA's result (gamma space; alpha edges
+        // too for layers), into the edges target, free again after step 2.
+        Sampler(d, 0, g.out.tex, D3DTEXF_LINEAR, false);
+        d->SetTexture(1, nullptr);
+        Pass(d, g.edges.surf, g.fxaaVS, alphaEdges ? g.fxaaAlphaPS : g.fxaaPS, false, quad, metrics);
+        d->StretchRect(g.edges.surf, nullptr, sceneSurf, nullptr, D3DTEXF_POINT);
+    } else {
+        d->StretchRect(g.out.surf, nullptr, sceneSurf, nullptr, D3DTEXF_POINT);
+    }
 
     g.state->Apply();
     d->SetRenderTarget(0, oldRT);
@@ -234,6 +253,7 @@ void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene, bool alphaEdges) {
     sceneSurf->Release();
     g_ownDraw = false;
     LOG_ONCE_INFO("SMAA: first frame done ({}x{})", desc.Width, desc.Height);
+    if (fxaa) LOG_ONCE_INFO("SMAA: first frame with FXAA done");
     if (alphaEdges) LOG_ONCE_INFO("SMAA: first layer done (3D drawn over the image, e.g. comic scenes)");
 }
 

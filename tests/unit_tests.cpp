@@ -191,6 +191,9 @@ TEST(BadValuesFallBack) {
     CHECK_EQ(Read("[Graphics]\nShadowResolution = 8192\n").shadowResolution, 8192);
     CHECK_EQ(Read("[Graphics]\nAnisotropy = 99\n").anisotropy, 16);
     CHECK_EQ(Read("[Graphics]\nAnisotropy = -4\n").anisotropy, 0);
+    CHECK(Read("[Graphics]\nAntiAliasing = MSAA\n").antiAliasing == AntiAliasing::SMAA);
+    CHECK(Read("[Graphics]\nAntiAliasing = SMAA+FXAA\n").antiAliasing == AntiAliasing::SMAA_FXAA);
+    CHECK(Read("[Graphics]\nAntiAliasing = smaa+fxaa\n").antiAliasing == AntiAliasing::SMAA_FXAA);
     CHECK(Read("[Graphics]\nAntiAliasing = FXAA\n").antiAliasing == AntiAliasing::SMAA);
     CHECK(Read("[Graphics]\nAntiAliasing = none\n").antiAliasing == AntiAliasing::Off);
     CHECK_EQ(Read("[Overlay]\nMenuKey = Banana\n").menuKey, VK_F8);

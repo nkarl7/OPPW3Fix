@@ -11,7 +11,8 @@ default, and an in-game menu changes them live.
   instead of 1280x720 stretched, including above 1080p. The UI scales with it.
 - Borderless fullscreen at your desktop resolution (16:9), or a custom
   output resolution.
-- SMAA anti-aliasing on the 3D image; the HUD stays sharp.
+- SMAA anti-aliasing on the 3D image, optionally with an extra FXAA-style
+  pass (SMAA + FXAA); the HUD stays sharp.
 - Anisotropic filtering up to 16x.
 - Sharper shadows: shadow map up to 8192 (default 4096; the game uses 1024).
 

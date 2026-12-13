@@ -7,6 +7,9 @@ and CI names the release package after it. Versions follow
 
 ## Unreleased
 
+- New: `AntiAliasing = SMAA+FXAA` ("SMAA + FXAA" in the F8 menu). After SMAA,
+  an FXAA-style pass also smooths shimmer and thin detail, at the cost of a
+  slightly softer image. SMAA stays the default.
 - Fixed: in comic scenes, SMAA smoothed only the drawn panel, not the
   talking 3D models laid over it. The models are now anti-aliased too.
 

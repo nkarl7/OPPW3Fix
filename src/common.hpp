@@ -10,7 +10,7 @@
 #define RETURN_ADDRESS() __builtin_return_address(0)
 #endif
 
-enum class AntiAliasing { Off, SMAA };
+enum class AntiAliasing { Off, SMAA, SMAA_FXAA }; // SMAA_FXAA: SMAA, then an FXAA-style pass
 
 // Settings read from OPPW3Fix.ini (see config.cpp for defaults).
 struct Config {

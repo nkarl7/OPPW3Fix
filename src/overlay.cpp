@@ -284,12 +284,14 @@ void Menu() {
 
     ImGui::SeparatorText("Graphics");
     {
-        int aa = e.antiAliasing == AntiAliasing::SMAA ? 1 : 0;
-        if (Choice("Anti-aliasing", aa, { { 0, "Off" }, { 1, "SMAA" } })) {
-            e.antiAliasing = aa ? AntiAliasing::SMAA : AntiAliasing::Off;
-            Save("Graphics", "AntiAliasing", aa ? "SMAA" : "Off");
+        int aa = static_cast<int>(e.antiAliasing);
+        if (Choice("Anti-aliasing", aa, { { 0, "Off" }, { 1, "SMAA" }, { 2, "SMAA + FXAA" } })) {
+            static const char* const kNames[] = { "Off", "SMAA", "SMAA+FXAA" };
+            e.antiAliasing = static_cast<AntiAliasing>(aa);
+            Save("Graphics", "AntiAliasing", kNames[aa]);
         }
-        Hint("SMAA smooths jagged edges; the HUD stays sharp.");
+        Hint("SMAA smooths jagged edges; the HUD stays sharp. SMAA + FXAA also smooths shimmer and thin "
+             "detail, but softens the image a little.");
     }
     {
         const int hz = MonitorRefreshRate();

@@ -30,8 +30,9 @@ Anisotropy = 16
 ; Shadow-map size: 1024 (game default), 2048, 4096 or 8192. Higher is
 ; sharper but uses more video memory (4096: about 128 MB).
 ShadowResolution = 4096
-; Anti-aliasing: SMAA (smooths jagged edges, cheap; the HUD stays sharp) or
-; Off (game default).
+; Anti-aliasing: SMAA (smooths jagged edges, cheap; the HUD stays sharp),
+; SMAA+FXAA (also smooths shimmer and thin detail, but softens the image a
+; little) or Off (game default).
 AntiAliasing = SMAA
 ; Frame rate. Allowed: 0, 30, or 60 to 1000. Nothing between 30 and 60:
 ; the game only has a 60 and a 30 fps mode. Any other value means 60.
@@ -167,7 +168,9 @@ bool ReadConfig(const std::wstring& wpath, Config& c) {
     Get(ini, "graphics", "shadowresolution", c.shadowResolution);
     std::string aa;
     Get(ini, "graphics", "antialiasing", aa);
-    if (aa == "smaa") c.antiAliasing = AntiAliasing::SMAA;
+    if (aa.empty()) {} // missing: the default
+    else if (aa == "smaa") c.antiAliasing = AntiAliasing::SMAA;
+    else if (aa == "smaa+fxaa") c.antiAliasing = AntiAliasing::SMAA_FXAA;
     else if (aa == "off" || aa == "none" || aa == "false" || aa == "0") c.antiAliasing = AntiAliasing::Off;
     else spdlog::warn("[Graphics] AntiAliasing '{}' not supported, using SMAA", aa);
     Get(ini, "graphics", "framerate", c.frameRate);

@@ -153,7 +153,7 @@ static int g_fresh3DCount = 0;
 
 // A draw into a texture target that looks like 3D (shaded, many triangles).
 static void Note3DDraw(IDirect3DDevice9* dev, UINT prims) {
-    if (g_ownDraw || g_rtIsBackBuffer || !g_rt0 || prims < 64 || g_cfg.antiAliasing != AntiAliasing::SMAA) return;
+    if (g_ownDraw || g_rtIsBackBuffer || !g_rt0 || prims < 64 || g_cfg.antiAliasing == AntiAliasing::Off) return;
     for (int i = 0; i < g_fresh3DCount; ++i)
         if (g_fresh3D[i] == g_rt0) return;
     if (g_fresh3DCount == (int)std::size(g_fresh3D)) return;
@@ -173,7 +173,7 @@ static bool TakeFresh3D(IDirect3DTexture9* tex) {
 }
 
 static void MaybeAntiAlias(IDirect3DDevice9* dev) {
-    if (!g_rtIsBackBuffer || g_ownDraw || g_cfg.antiAliasing != AntiAliasing::SMAA) return;
+    if (!g_rtIsBackBuffer || g_ownDraw || g_cfg.antiAliasing == AntiAliasing::Off) return;
     IDirect3DBaseTexture9* base = nullptr;
     if (FAILED(dev->GetTexture(0, &base)) || !base) return;
     IDirect3DTexture9* tex = nullptr;
@@ -182,11 +182,12 @@ static void MaybeAntiAlias(IDirect3DDevice9* dev) {
     if (tex && SUCCEEDED(tex->GetLevelDesc(0, &td)) && (td.Usage & D3DUSAGE_RENDERTARGET) && g_backBuffer &&
         SUCCEEDED(g_backBuffer->GetDesc(&bd)) && td.Width == bd.Width && td.Height == bd.Height) {
         bool fresh = TakeFresh3D(tex);
+        const bool fxaa = g_cfg.antiAliasing == AntiAliasing::SMAA_FXAA;
         if (!g_aaDone) {
             g_aaDone = true;
-            smaa::Apply(dev, tex);
+            smaa::Apply(dev, tex, false, fxaa);
         } else if (fresh) {
-            smaa::Apply(dev, tex, true);
+            smaa::Apply(dev, tex, true, fxaa);
         }
     }
     base->Release();

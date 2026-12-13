@@ -75,6 +75,20 @@ foreach(entry EdgeVS:vs_3_0 EdgePS:ps_3_0 EdgeAlphaPS:ps_3_0 WeightVS:vs_3_0 Wei
         VERBATIM)
     list(APPEND SHADER_HEADERS ${out})
 endforeach()
+set(FXAA_HLSL ${CMAKE_SOURCE_DIR}/src/shaders/fxaa_d3d9.hlsl)
+foreach(entry FxaaVS:vs_3_0 FxaaPS:ps_3_0 FxaaAlphaPS:ps_3_0)
+    string(REPLACE ":" ";" parts ${entry})
+    list(GET parts 0 name)
+    list(GET parts 1 profile)
+    set(out ${SHADER_OUT}/${name}.h)
+    add_custom_command(OUTPUT ${out}
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${SHADER_OUT}
+        COMMAND ${FXC} /nologo /O3 /T ${profile} /E ${name} /Vn k${name} /Fh ${out} ${FXAA_HLSL}
+        DEPENDS ${FXAA_HLSL}
+        COMMENT "fxc ${name} (${profile})"
+        VERBATIM)
+    list(APPEND SHADER_HEADERS ${out})
+endforeach()
 
 # Version information (Properties > Details), from the project version.
 configure_file(src/version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @ONLY)
