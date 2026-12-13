@@ -5,7 +5,7 @@ The version lives in one place: `project(OPPW3Fix VERSION ...)` in
 and CI names the release package after it. Versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.3 (2026-12-13)
 
 - New: `AntiAliasing = SMAA+FXAA` ("SMAA + FXAA" in the F8 menu). After SMAA,
   an FXAA-style pass also smooths shimmer and thin detail, at the cost of a

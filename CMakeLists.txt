@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(OPPW3Fix VERSION 1.0.2 LANGUAGES C CXX)
+project(OPPW3Fix VERSION 1.0.3 LANGUAGES C CXX)
 
 # The game is a 32-bit executable: always build Win32.
 #   cmake -B build -A Win32
