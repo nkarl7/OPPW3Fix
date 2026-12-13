@@ -5,6 +5,11 @@ The version lives in one place: `project(OPPW3Fix VERSION ...)` in
 and CI names the release package after it. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Fixed: in comic scenes, SMAA smoothed only the drawn panel, not the
+  talking 3D models laid over it. The models are now anti-aliased too.
+
 ## 1.0.2 (2026-12-12)
 
 - Fixed: above 60 fps, the Story mode results screen after an episode

@@ -6,6 +6,8 @@
 // calls Apply() with the texture: SMAA runs its three passes, writes the
 // result back into the game's texture, and the game's copy then runs as
 // usual, so whatever it does (fades included) is kept and the HUD stays sharp.
+// Comic scenes also lay 3D models over the image with later draws; those
+// layers get their own pass, with alpha edges (see hooks_d3d9.cpp).
 //
 // SMAA: https://github.com/iryoku/smaa (MIT). Shaders are compiled at build
 // time (src/shaders/smaa_d3d9.hlsl).
@@ -16,6 +18,7 @@
 #include "SearchTex.h"
 #include "smaa_BlendPS.h"
 #include "smaa_BlendVS.h"
+#include "smaa_EdgeAlphaPS.h"
 #include "smaa_EdgePS.h"
 #include "smaa_EdgeVS.h"
 #include "smaa_WeightPS.h"
@@ -41,7 +44,7 @@ struct Target {
 struct Resources {
     IDirect3DDevice9* dev = nullptr; // not AddRef'd: identity only
     // Survive a device Reset.
-    IDirect3DVertexShader9* edgeVS = nullptr; IDirect3DPixelShader9* edgePS = nullptr;
+    IDirect3DVertexShader9* edgeVS = nullptr; IDirect3DPixelShader9* edgePS = nullptr, *edgeAlphaPS = nullptr;
     IDirect3DVertexShader9* weightVS = nullptr; IDirect3DPixelShader9* weightPS = nullptr;
     IDirect3DVertexShader9* blendVS = nullptr; IDirect3DPixelShader9* blendPS = nullptr;
     IDirect3DVertexDeclaration9* decl = nullptr;
@@ -56,8 +59,10 @@ struct Resources {
     void ReleaseDefaultPool() { edges.Release(); blend.Release(); out.Release(); SafeRelease(state); w = h = 0; }
     void ReleaseAll() {
         ReleaseDefaultPool();
-        SafeRelease(edgeVS); SafeRelease(edgePS); SafeRelease(weightVS); SafeRelease(weightPS);
-        SafeRelease(blendVS); SafeRelease(blendPS); SafeRelease(decl); SafeRelease(area); SafeRelease(search);
+        SafeRelease(edgeVS); SafeRelease(edgePS); SafeRelease(edgeAlphaPS);
+        SafeRelease(weightVS); SafeRelease(weightPS);
+        SafeRelease(blendVS); SafeRelease(blendPS);
+        SafeRelease(decl); SafeRelease(area); SafeRelease(search);
         dev = nullptr;
     }
 };
@@ -92,6 +97,7 @@ bool Setup(IDirect3DDevice9* d) {
     if (FAILED(hr = d->Create##kind##Shader(reinterpret_cast<const DWORD*>(bytes), &var))) return Fail(#bytes, hr)
     SHADER(Vertex, g.edgeVS, kSmaaEdgeVS);
     SHADER(Pixel, g.edgePS, kSmaaEdgePS);
+    SHADER(Pixel, g.edgeAlphaPS, kSmaaEdgeAlphaPS);
     SHADER(Vertex, g.weightVS, kSmaaWeightVS);
     SHADER(Pixel, g.weightPS, kSmaaWeightPS);
     SHADER(Vertex, g.blendVS, kSmaaBlendVS);
@@ -161,7 +167,7 @@ void Pass(IDirect3DDevice9* d, IDirect3DSurface9* rt, IDirect3DVertexShader9* vs
 } // namespace
 
 namespace smaa {
-void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene) {
+void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene, bool alphaEdges) {
     if (g_failed || !Setup(d)) return;
     D3DSURFACE_DESC desc{};
     if (FAILED(scene->GetLevelDesc(0, &desc)) ||
@@ -204,10 +210,10 @@ void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene) {
     d->SetRenderState(D3DRS_FOGENABLE, FALSE);
     for (DWORD s = 3; s < 8; ++s) d->SetTexture(s, nullptr);
 
-    // 1. Edges (luma, gamma space).
+    // 1. Edges (luma, gamma space; plus alpha for layers).
     Sampler(d, 0, scene, D3DTEXF_LINEAR, false);
     d->SetTexture(1, nullptr); d->SetTexture(2, nullptr);
-    Pass(d, g.edges.surf, g.edgeVS, g.edgePS, false, quad, metrics);
+    Pass(d, g.edges.surf, g.edgeVS, alphaEdges ? g.edgeAlphaPS : g.edgePS, false, quad, metrics);
     // 2. Blending weights.
     Sampler(d, 0, g.edges.tex, D3DTEXF_LINEAR, false);
     Sampler(d, 1, g.area, D3DTEXF_LINEAR, false);
@@ -228,6 +234,7 @@ void Apply(IDirect3DDevice9* d, IDirect3DTexture9* scene) {
     sceneSurf->Release();
     g_ownDraw = false;
     LOG_ONCE_INFO("SMAA: first frame done ({}x{})", desc.Width, desc.Height);
+    if (alphaEdges) LOG_ONCE_INFO("SMAA: first layer done (3D drawn over the image, e.g. comic scenes)");
 }
 
 void OnLostDevice() { g.ReleaseDefaultPool(); }

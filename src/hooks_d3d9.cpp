@@ -74,6 +74,7 @@ static DeviceVtbl& Orig(IDirect3DDevice9* dev) {
 
 static IDirect3DSurface9* g_backBuffer = nullptr; // not AddRef'd: identity check only
 static bool g_rtIsBackBuffer = true;
+static IDirect3DSurface9* g_rt0 = nullptr; // game's render target 0 (identity only)
 static DWORD g_deviceMaxAniso = 16;
 bool g_ownDraw = false;
 
@@ -87,6 +88,7 @@ static void RefreshBackBuffer(IDirect3DDevice9* dev) {
         bb->Release();
     }
     g_rtIsBackBuffer = true;
+    g_rt0 = nullptr;
 }
 
 // Rewrite the present parameters the game asked for.
@@ -122,7 +124,7 @@ static HRESULT STDMETHODCALLTYPE hkReset(IDirect3DDevice9* dev, D3DPRESENT_PARAM
 }
 
 static HRESULT STDMETHODCALLTYPE hkSetRenderTarget(IDirect3DDevice9* dev, DWORD idx, IDirect3DSurface9* s) {
-    if (idx == 0) g_rtIsBackBuffer = (s == g_backBuffer);
+    if (idx == 0) { g_rtIsBackBuffer = (s == g_backBuffer); if (!g_ownDraw) g_rt0 = s; }
     return Orig(dev).SetRenderTarget(dev, idx, s);
 }
 
@@ -137,13 +139,41 @@ static HRESULT STDMETHODCALLTYPE hkSetViewport(IDirect3DDevice9* dev, const D3DV
 
 // ---- anti-aliasing: find the copy of the final scene to the back buffer ----
 // The game draws its finished 3D image into a full-size render-target texture
-// and copies it to the back buffer with one draw before the HUD
-// The first back-buffer draw of a frame that
-// samples such a texture is that copy: SMAA runs on the texture just before.
-static bool g_aaDone = false; // once per frame
+// and copies it to the back buffer with one draw before the HUD.
+// The first back-buffer draw of a frame that samples such a texture is that
+// copy: SMAA runs on the texture just before.
+// Comic scenes draw in layers: the 2D panel is copied first, then the talking
+// 3D models are drawn into the same texture and laid over the back buffer
+// with another draw, once per layer. So SMAA also runs on any later
+// back-buffer draw whose full-size texture has had 3D drawn into it since
+// (with alpha edges: the models sit on a transparent background).
+static bool g_aaDone = false; // first copy of the frame done
+static IDirect3DSurface9* g_fresh3D[8]; // targets with 3D drawn in since their last SMAA
+static int g_fresh3DCount = 0;
+
+// A draw into a texture target that looks like 3D (shaded, many triangles).
+static void Note3DDraw(IDirect3DDevice9* dev, UINT prims) {
+    if (g_ownDraw || g_rtIsBackBuffer || !g_rt0 || prims < 64 || g_cfg.antiAliasing != AntiAliasing::SMAA) return;
+    for (int i = 0; i < g_fresh3DCount; ++i)
+        if (g_fresh3D[i] == g_rt0) return;
+    if (g_fresh3DCount == (int)std::size(g_fresh3D)) return;
+    IDirect3DPixelShader9* ps = nullptr;
+    if (FAILED(dev->GetPixelShader(&ps)) || !ps) return;
+    ps->Release();
+    g_fresh3D[g_fresh3DCount++] = g_rt0;
+}
+// Was 3D drawn into this texture since its last SMAA? Clears the mark.
+static bool TakeFresh3D(IDirect3DTexture9* tex) {
+    IDirect3DSurface9* s = nullptr;
+    if (FAILED(tex->GetSurfaceLevel(0, &s)) || !s) return false;
+    s->Release();
+    for (int i = 0; i < g_fresh3DCount; ++i)
+        if (g_fresh3D[i] == s) { g_fresh3D[i] = g_fresh3D[--g_fresh3DCount]; return true; }
+    return false;
+}
 
 static void MaybeAntiAlias(IDirect3DDevice9* dev) {
-    if (g_aaDone || !g_rtIsBackBuffer || g_ownDraw || g_cfg.antiAliasing != AntiAliasing::SMAA) return;
+    if (!g_rtIsBackBuffer || g_ownDraw || g_cfg.antiAliasing != AntiAliasing::SMAA) return;
     IDirect3DBaseTexture9* base = nullptr;
     if (FAILED(dev->GetTexture(0, &base)) || !base) return;
     IDirect3DTexture9* tex = nullptr;
@@ -151,24 +181,32 @@ static void MaybeAntiAlias(IDirect3DDevice9* dev) {
     D3DSURFACE_DESC td{}, bd{};
     if (tex && SUCCEEDED(tex->GetLevelDesc(0, &td)) && (td.Usage & D3DUSAGE_RENDERTARGET) && g_backBuffer &&
         SUCCEEDED(g_backBuffer->GetDesc(&bd)) && td.Width == bd.Width && td.Height == bd.Height) {
-        g_aaDone = true;
-        smaa::Apply(dev, tex);
+        bool fresh = TakeFresh3D(tex);
+        if (!g_aaDone) {
+            g_aaDone = true;
+            smaa::Apply(dev, tex);
+        } else if (fresh) {
+            smaa::Apply(dev, tex, true);
+        }
     }
     base->Release();
 }
 
 static HRESULT STDMETHODCALLTYPE hkDrawPrimitive(IDirect3DDevice9* dev, D3DPRIMITIVETYPE t, UINT start, UINT n) {
     MaybeAntiAlias(dev);
+    Note3DDraw(dev, n);
     return Orig(dev).DrawPrimitive(dev, t, start, n);
 }
 static HRESULT STDMETHODCALLTYPE hkDrawIndexedPrimitive(IDirect3DDevice9* dev, D3DPRIMITIVETYPE t, INT base, UINT minV,
                                                         UINT numV, UINT start, UINT n) {
     MaybeAntiAlias(dev);
+    Note3DDraw(dev, n);
     return Orig(dev).DrawIndexedPrimitive(dev, t, base, minV, numV, start, n);
 }
 static HRESULT STDMETHODCALLTYPE hkPresent(IDirect3DDevice9* dev, const RECT* src, const RECT* dst, HWND wnd,
                                            const RGNDATA* dirty) {
     g_aaDone = false;
+    g_fresh3DCount = 0;
     overlay::OnPresent(dev);
     smoke::OnPresent();
     hooks::DisplayTick();
