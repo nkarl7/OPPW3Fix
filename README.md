@@ -62,9 +62,27 @@ No Visual C++ redistributable is needed.
 [Xidi](https://github.com/samuelgr/Xidi) (tested with Xidi 5). Don't install
 anything else as `winmm.dll`: use Xidi's `dinput8.dll`, not its `winmm.dll`.
 
-**Not tested yet:** DXVK, ReShade and Steam Deck / Linux. On Proton the
-loader most likely needs this in the game's launch options:
-`WINEDLLOVERRIDES="winmm=n,b" %command%`
+### Steam Deck / Linux
+
+Proton uses its own `winmm.dll` by default, so the fix may not load at all.
+To make it use the one from the zip:
+
+1. In Steam, right-click the game > **Properties** > **General**.
+2. Paste this into **Launch Options**:
+
+   ```
+   WINEDLLOVERRIDES="winmm=n,b" %command%
+   ```
+
+If you use other mods that come as a DLL in the game folder, add their names
+(without `.dll`) before the `=`, separated by commas. For example, for a mod
+that uses `dinput8.dll`:
+
+```
+WINEDLLOVERRIDES="winmm,dinput8=n,b" %command%
+```
+
+The fix has not been tested on Steam Deck or Linux yet: reports are welcome.
 
 ## Known limitations
 
