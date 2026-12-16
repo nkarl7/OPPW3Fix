@@ -62,6 +62,20 @@ No Visual C++ redistributable is needed.
 [Xidi](https://github.com/samuelgr/Xidi) (tested with Xidi 5). Don't install
 anything else as `winmm.dll`: use Xidi's `dinput8.dll`, not its `winmm.dll`.
 
+### Mod not loading?
+
+If F8 does nothing and there is no `OPPW3Fix.log` in the game folder, the
+game isn't picking up `winmm.dll`. Rename it to one of these (rename it,
+don't keep two copies):
+
+1. `dinput8.dll`: a user confirmed that this works. If you use Xidi, replace
+   its `dinput8.dll` with the renamed file and keep `Xidi.32.dll` in the
+   folder: the loader picks it up by itself.
+2. `d3d9.dll`: should work too, but is not tested. Not possible together with
+   anything else that uses that name, such as DXVK or ReShade.
+
+Other names won't work: the game doesn't load them itself.
+
 ### Steam Deck / Linux
 
 Proton uses its own `winmm.dll` by default, so the fix may not load at all.
@@ -82,6 +96,8 @@ that uses `dinput8.dll`:
 WINEDLLOVERRIDES="winmm,dinput8=n,b" %command%
 ```
 
+If you renamed `winmm.dll`, use the new name here instead of `winmm`.
+
 The fix has not been tested on Steam Deck or Linux yet: reports are welcome.
 
 ## Known limitations
@@ -92,7 +108,7 @@ The fix has not been tested on Steam Deck or Linux yet: reports are welcome.
 
 ## Uninstall
 
-Delete `winmm.dll`, `OPPW3Fix.asi`, `OPPW3Fix.ini` and `OPPW3Fix.log` from
+Delete `winmm.dll` (or the name you gave it), `OPPW3Fix.asi`, `OPPW3Fix.ini` and `OPPW3Fix.log` from
 the game folder.
 
 ## Reporting problems

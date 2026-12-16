@@ -14,6 +14,13 @@ Extract the zip into the game folder and play: every setting already has a sensi
 [*]Start the game from Steam.
 [*]Press [b]F8[/b] in game to open the settings menu.
 [/list]
+[size=4][b]Mod not loading?[/b][/size]
+If F8 does nothing and there is no [b]OPPW3Fix.log[/b] in the game folder, the game isn't picking up [b]winmm.dll[/b]. Rename it to one of these (rename it, don't keep two copies):
+[list=1]
+[*][b]dinput8.dll[/b]: a user confirmed that this works. If you use Xidi, replace its dinput8.dll with the renamed file and keep [b]Xidi.32.dll[/b] in the folder: the loader picks it up by itself.
+[*][b]d3d9.dll[/b]: should work too, but is not tested. Not possible together with anything else that uses that name, such as DXVK or ReShade.
+[/list]
+Other names won't work: the game doesn't load them itself.
 [size=4][b]Steam Deck / Linux[/b][/size]
 Proton uses its own winmm.dll by default, so the fix may not load at all. To make it use the one from the zip:
 [list=1]
@@ -23,6 +30,7 @@ Proton uses its own winmm.dll by default, so the fix may not load at all. To mak
 [/list]
 If you use other mods that come as a DLL in the game folder, add their names (without .dll) before the =, separated by commas. For example, for a mod that uses dinput8.dll:
 [code]WINEDLLOVERRIDES="winmm,dinput8=n,b" %command%[/code]
+If you renamed winmm.dll, use the new name here instead of winmm.
 The fix has not been tested on Steam Deck or Linux yet: let me know how it goes!
 [size=4][b]What's in the zip[/b][/size]
 [list]
@@ -31,7 +39,7 @@ The fix has not been tested on Steam Deck or Linux yet: let me know how it goes!
 [*][b]OPPW3Fix.ini[/b]: the settings, with a comment for each one
 [/list]
 [size=4][b]Uninstall[/b][/size]
-Delete [b]winmm.dll[/b], [b]OPPW3Fix.asi[/b], [b]OPPW3Fix.ini[/b] and [b]OPPW3Fix.log[/b] from the game folder.
+Delete [b]winmm.dll[/b] (or the name you gave it), [b]OPPW3Fix.asi[/b], [b]OPPW3Fix.ini[/b] and [b]OPPW3Fix.log[/b] from the game folder.
 [line]
 [size=5][b][color=#e8a33d]Features[/color][/b][/size]
 [size=4][b]Graphics[/b][/size]
